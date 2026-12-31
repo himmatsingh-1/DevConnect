@@ -18,10 +18,15 @@ const messageRoutes = require('./routes/message.routes')
 const app = express()
 const server = http.createServer(app)
 
+// Allowed frontend origins
+const allowedOrigins = (
+  process.env.CLIENT_URL || 'http://localhost:5173'
+).split(',').map(origin => origin.trim())
+
 // Socket.IO server
 const io = new Server(server, {
   cors: {
-    origin: 'http://localhost:5173',
+    origin: allowedOrigins,
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -29,7 +34,7 @@ const io = new Server(server, {
 
 // Middleware
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: allowedOrigins,
   credentials: true
 }))
 
@@ -136,7 +141,6 @@ io.on('connection', (socket) => {
     try {
       const { workspaceId, content } = data || {}
 
-      // Validate workspace ID
       if (
         typeof workspaceId !== 'string' ||
         !workspaceId.trim()
@@ -147,7 +151,6 @@ io.on('connection', (socket) => {
         })
       }
 
-      // Validate message content
       if (
         typeof content !== 'string' ||
         !content.trim()
@@ -184,7 +187,6 @@ io.on('connection', (socket) => {
 
       const room = `workspace:${workspaceId}`
 
-      // Ensure socket joined workspace
       if (!socket.rooms.has(room)) {
         return callback?.({
           success: false,
@@ -264,7 +266,6 @@ io.on('connection', (socket) => {
 
       const room = `workspace:${workspaceId}`
 
-      // Verify socket joined the workspace
       if (!socket.rooms.has(room)) {
         return callback?.({
           success: false,
@@ -291,7 +292,6 @@ io.on('connection', (socket) => {
         })
       }
 
-      // Sender cannot acknowledge their own message
       if (message.senderId === socket.userId) {
         return callback?.({
           success: false,
@@ -333,6 +333,6 @@ io.on('connection', (socket) => {
 const PORT = process.env.PORT || 5000
 
 server.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`)
+  console.log(`Server running on port ${PORT}`)
   console.log('Socket.IO server is ready!')
 })
